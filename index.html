@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0e14">
+  <meta name="description" content="플레이독에서 한자 마법 대모험과 털뭉치 드리프트를 골라 바로 플레이하세요.">
+  <meta name="apple-mobile-web-app-title" content="PlayDock">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>PlayDock · 플레이독</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/type.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="games.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="PlayDock 홈">
+        <svg class="mark" viewBox="0 0 50 40" aria-hidden="true">
+          <path fill="currentColor" d="M15 4h20c7 0 10 6 12 15l2 10c1.2 8-6.4 11.6-12 6.3L31.5 30h-13L13 35.3C7.4 40.6-.2 37 1 29l2-10C5 10 8 4 15 4Z"/>
+          <path d="M10 17h10m-5-5v10" stroke="#0b1110" stroke-width="4" stroke-linecap="round"/>
+          <path fill="#0b1110" d="M30.2 11.8q0-2.5 2.3-1.3l8 5.2q2.1 1.3 0 2.6l-8 5.2q-2.3 1.2-2.3-1.3Z"/>
+        </svg>
+        <span>PlayDock</span>
+      </a>
+      <nav aria-label="게임 메뉴">
+        <a href="#home" aria-current="page">홈</a>
+        <a href="#recent">최근 플레이</a>
+        <a href="#favorites">즐겨찾기</a>
+      </nav>
+      <div class="tools">
+        <div class="searchbox">
+          <button id="find" class="bare" aria-label="게임 검색" aria-controls="search"></button>
+          <input id="search" type="search" aria-label="게임 검색" placeholder="게임 검색" autocomplete="off" maxlength="50" enterkeyhint="search">
+          <button id="clear" class="bare" aria-label="검색 닫기" hidden></button>
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <button id="profile" class="bare" aria-haspopup="dialog"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="feature" aria-label="추천 게임" aria-roledescription="슬라이드" tabindex="0">
+      <div id="scene" aria-live="polite" aria-atomic="true"></div>
+      <div id="indicator"></div>
+      <div class="arrows">
+        <button class="glass" id="prev" aria-label="이전 추천 게임"></button>
+        <button class="glass" id="next" aria-label="다음 추천 게임"></button>
+      </div>
+    </section>
+    <section class="collection" aria-labelledby="heading">
+      <div class="toolbar">
+        <h2 id="heading" aria-live="polite"></h2>
+        <div id="views" role="group" aria-label="보기 방식">
+          <button class="bare" id="grid" aria-label="카드로 보기"></button>
+          <button class="bare" id="list" aria-label="목록으로 보기"></button>
+        </div>
+      </div>
+      <div id="library"></div>
+    </section>
+    <noscript>게임을 고르려면 자바스크립트를 켜 주세요.</noscript>
+  </main>
+  <footer class="wrap">
+    <strong>PlayDock</strong>
+    <div><button id="add" class="bare">게임 추가</button><button id="install" class="bare">홈 화면에 추가</button><button id="help" class="bare">도움말</button></div>
+  </footer>
+  <dialog aria-labelledby="dialog-title">
+    <div class="dialog-body"></div>
+    <button class="glass close" aria-label="닫기" autofocus></button>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
