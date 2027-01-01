@@ -13,12 +13,28 @@ const saveKeys = ["hanja-preview-95","hanja-preview-95:p2","hanja-preview-95:p3"
 const hubKey = "playdock:v1";
 
 async function check(engine, width, height) {
-  const browser = await engine.launch(engine===chromium && process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {});
+  const executablePath = engine===chromium ? process.env.CHROME_PATH : process.env.WEBKIT_PATH;
+  const browser = await engine.launch(executablePath ? {executablePath} : {});
   const errors = [];
   try {
     const page = await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:"reduce"});
     page.setDefaultTimeout(8000);
     const click = selector=>page.locator(selector).click();
+    const player = async name=>{
+      await page.frameLocator("#player iframe").getByText("Game",{exact:true}).waitFor();
+      await page.waitForSelector("#player-loading",{state:"hidden"});
+      assert.equal(await page.getAttribute("#player iframe","src"), sites[name]);
+      assert.equal(new URL(page.url()).pathname,"/game-platform/");
+      assert.equal(await page.locator("main").evaluate(el=>el.inert),true);
+      const frame = await page.locator("#player iframe").boundingBox();
+      const button = await page.locator("#player-back").boundingBox();
+      assert.ok(frame.x>=button.x+button.width || frame.y>=button.y+button.height);
+    };
+    const returned = async ()=>{
+      await page.waitForSelector("#player",{state:"hidden"});
+      assert.equal(await page.locator("#player iframe").count(),0);
+      assert.equal(await page.locator("main").evaluate(el=>el.inert),false);
+    };
     const ids = ()=>page.locator(".quick").evaluateAll(nodes=>nodes.map(n=>n.dataset.open));
     page.on("pageerror",e=>errors.push(e.message));
     await page.route("**/*",route=>{
@@ -67,12 +83,18 @@ async function check(engine, width, height) {
     await click(".hero-content .secondary");
     await click("dialog .like");
     await click("dialog .primary");
-    await page.waitForURL(sites.drift);
-    await page.goBack();
+    await player("drift");
+    await click("#player-back");
+    await returned();
     await page.waitForSelector("#feature");
     await click('.quick[data-open="hanja"]');
-    await page.waitForURL(sites.hanja);
+    await player("hanja");
     await page.goBack();
+    await returned();
+    await page.goForward();
+    await player("hanja");
+    await click("#player-back");
+    await returned();
     await click('nav a[href="#recent"]');
     await page.waitForSelector('#feature',{state:"hidden"});
     assert.deepEqual(await ids(),["hanja","drift"]);
@@ -100,6 +122,14 @@ async function check(engine, width, height) {
     await page.waitForSelector('.custom-cover');
     assert.equal(await page.textContent('.game:first-child strong'),'<새 모험> "게임"');
     assert.equal(await page.getAttribute('.game:first-child .quick','href'),custom);
+    assert.equal(await page.locator('.game:first-child .quick').evaluate(a=>{
+      const event = new MouseEvent("click",{bubbles:true,cancelable:true});
+      let intercepted;
+      window.addEventListener("click",e=>{intercepted=e.defaultPrevented;e.preventDefault()},{once:true});
+      a.dispatchEvent(event);
+      return intercepted;
+    }),false);
+    assert.equal(await page.locator("#player iframe").count(),0);
     await click('.game:first-child .like');
     await page.reload();
     await page.waitForSelector('.custom-cover');
@@ -127,6 +157,14 @@ async function check(engine, width, height) {
     await click('.brand');
     await page.waitForSelector('#feature');
     await click('#grid');
+    await click("#find");
+    await page.fill("#search","한자");
+    await click('.quick[data-open="hanja"]');
+    await player("hanja");
+    await click("#player-back");
+    await returned();
+    assert.equal(await page.inputValue("#search"),"한자");
+    await click("#clear");
     for(const [w,h] of [[320,568],[390,844],[600,360],[768,1024],[820,390],[1024,768],[1366,1024],[1440,960]]){
       await page.setViewportSize({width:w,height:h});
       const overflow = await page.evaluate(async ()=>{

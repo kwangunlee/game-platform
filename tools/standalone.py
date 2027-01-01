@@ -22,7 +22,7 @@ def bundle():
     html = read("index.html")
     html = re.sub(r'  <link rel="(?:apple-touch-icon|manifest|preload)".*?>\n', '', html)
     html = re.sub(r'  <script defer .*?</script>\n', '', html)
-    html = html.replace('<link rel="stylesheet" href="style.css">', '<style>\n'+read("style.css")+'\n#install {display:none}\n</style>')
+    html = re.sub(r'<link rel="stylesheet" href="style\.css(?:\?[^"]*)?">', lambda _: '<style>\n'+read("style.css")+'\n#install {display:none}\n</style>', html)
     script = (read("games.js") + "\n" + read("app.js")).replace("</script", r"<\/script")
     html = html.replace('</body>', '<script>\n'+script+'\n</script>\n</body>')
     html = re.sub(r'assets/[\w.-]+\.(?:webp|png|svg|woff2)', inline_asset, html)

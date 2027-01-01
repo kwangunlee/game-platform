@@ -13,9 +13,9 @@
   <link rel="apple-touch-icon" href="assets/apple.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="assets/type.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="games.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <header>
@@ -74,5 +74,23 @@
     <button class="glass close" aria-label="닫기" autofocus></button>
   </dialog>
   <div id="notice" role="status"></div>
+  <section id="player" role="dialog" aria-modal="true" aria-labelledby="player-name" hidden>
+    <div class="player-bar">
+      <button type="button" id="player-back" aria-label="게임 종료 후 PlayDock으로 돌아가기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        <span>PlayDock</span>
+      </button>
+      <span id="player-name"></span>
+      <button type="button" id="player-full" aria-label="전체 화면" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+      </button>
+    </div>
+    <div id="player-view">
+      <div id="player-loading" role="status">
+        <span>게임을 불러오는 중…</span>
+        <div hidden><button type="button" id="player-retry">다시 시도</button><a id="player-direct" rel="noreferrer">원래 주소로 열기</a></div>
+      </div>
+    </div>
+  </section>
 </body>
 </html>

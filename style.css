@@ -326,3 +326,31 @@ dialog {overflow-wrap:anywhere}
   .as-list .custom-cover {width:23%}
   footer {font-size:12px}
 }
+
+/* Keep PlayDock controls outside the game's touch area. */
+html.playing {overflow:hidden;overscroll-behavior:none}
+#player {
+  position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:auto minmax(0,1fr);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--bg);color:white;overscroll-behavior:none
+}
+.player-bar {display:flex;align-items:center;gap:12px;padding-inline:6px;border-bottom:1px solid var(--line)}
+.player-bar button {flex:none;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding-inline:8px;border-radius:10px}
+.player-bar button:active {background:#303642}
+.player-bar svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#player-back {font-size:16px;font-weight:900;font-style:italic;letter-spacing:-.04em}
+#player-back svg {color:var(--lime)}
+#player-name {flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ced4e1}
+#player-full[aria-pressed="true"] svg {color:var(--lime)}
+#player-view {position:relative;min-height:0;min-width:0}
+#player-view iframe {display:block;width:100%;height:100%;border:0}
+#player-loading {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:var(--bg);text-align:center;padding:12px}
+#player-loading span {color:#ced4e1}
+#player-loading div {display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#player-loading :is(button,a) {display:flex;align-items:center;padding:0 16px;min-height:44px;font-weight:700;border-radius:12px;background:var(--panel)}
+#player-loading button {background:var(--lime);color:#101410}
+@media (orientation:landscape) and (max-height:520px) {
+  #player {grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .player-bar {flex-direction:column;justify-content:space-between;padding:4px 0;border:0;border-right:1px solid var(--line)}
+  #player-name,#player-back span {display:none}
+}

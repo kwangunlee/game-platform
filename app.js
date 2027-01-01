@@ -215,7 +215,7 @@ search.onkeydown = e => {
   if (e.key==='Enter') search.blur();
 };
 document.addEventListener('keydown',e=>{
-  if (!dialog.open && document.activeElement!==search && e.key==='/' && !e.ctrlKey && !e.metaKey) {e.preventDefault(); focusSearch();}
+  if (!activeGame && !dialog.open && document.activeElement!==search && e.key==='/' && !e.ctrlKey && !e.metaKey) {e.preventDefault(); focusSearch();}
 });
 window.addEventListener('hashchange',goToTab);
 window.addEventListener('pageshow',e=>{
@@ -291,7 +291,7 @@ function rename(i) {
 $('#profile').onclick = profiles;
 $('#help').onclick = () => showDialog(`
   <h2 id="dialog-title">플레이독 도움말</h2>${notes([
-    ['게임 시작', '표지를 누르면 실제 화면과 조작법이 나와. 재생 버튼을 누르면 원래 게임 주소로 바로 이동해. 끝나면 브라우저의 뒤로가기로 돌아와.'],
+    ['게임 시작', '기본 게임은 플레이독 안에서 열려. 화살표를 누르면 게임을 종료하고 목록으로 돌아와. 직접 추가한 게임은 원래 주소로 이동해.'],
     ['기록 찾기', '진행 상황은 각 게임이 저장해. 하던 기기와 브라우저에서 열어 줘. 다른 브라우저나 홈 화면 앱에서는 기록이 다를 수 있어.'],
     ['내 목록', '플레이독은 이 브라우저에 프로필, 즐겨찾기와 여기에서 시작한 게임 목록을 기억해. 다른 기기와 자동으로 공유되지는 않아.']
   ])}`);
@@ -311,6 +311,99 @@ dialog.addEventListener('click',e=>{
   }
 });
 
+// The parent stays inside the installed app's scope. Only trusted catalog games
+// on the same origin use this view. Keep personal shortcuts as normal links.
+const player = $('#player'), view = $('#player-view'), loading = $('#player-loading');
+const back = $('#player-back'), full = $('#player-full');
+let activeGame = null, openerButton, loadTimer;
+function embeddedGame(id) {
+  return games.find(g=>g.id===id && new URL(g.url,location.href).origin===location.origin && location.protocol==='https:');
+}
+function updateFull() {
+  const active = document.fullscreenElement===player;
+  full.hidden = !document.fullscreenEnabled;
+  full.setAttribute('aria-pressed',String(active));
+  full.setAttribute('aria-label',active?'전체 화면 종료':'전체 화면');
+  full.title = full.getAttribute('aria-label');
+  full.querySelector('path').setAttribute('d',active?
+    'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4':'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5');
+}
+async function toggleFull() {
+  try {
+    if (document.fullscreenElement===player) await document.exitFullscreen();
+    else await player.requestFullscreen({navigationUI:'hide'});
+  } catch { /* A denied request still leaves an in-app, full-viewport game. */ }
+  updateFull();
+  view.querySelector('iframe')?.focus({preventScroll:true});
+}
+document.addEventListener('fullscreenchange',updateFull);
+full.onclick = toggleFull;
+
+function unloadFrame() {
+  clearTimeout(loadTimer);
+  view.querySelector('iframe')?.remove();
+}
+function loadGame() {
+  unloadFrame();
+  const frame = document.createElement('iframe');
+  frame.title = activeGame.name;
+  frame.src = activeGame.url;
+  frame.referrerPolicy = 'no-referrer';
+  frame.allow = 'fullscreen; gamepad';
+  $('#player-direct').href = activeGame.url;
+  loading.hidden = false;
+  const message = loading.querySelector('span'), actions = loading.querySelector('div');
+  message.textContent = '게임을 불러오는 중…';
+  actions.hidden = true;
+  const problem = text => {
+    if (!frame.isConnected) return;
+    message.textContent = text;
+    actions.hidden = false;
+  };
+  frame.onload = () => {
+    if (!frame.isConnected) return;
+    clearTimeout(loadTimer);
+    if (!frame.contentDocument?.body || frame.contentDocument.title.includes('Page not found · GitHub Pages')) {
+      return problem('게임을 열지 못했어. 인터넷 연결을 확인해 줘.');
+    }
+    loading.hidden = true;
+    frame.focus({preventScroll:true});
+  };
+  loadTimer = setTimeout(()=>problem('게임을 불러오는 데 시간이 걸리고 있어.'),15000);
+  view.append(frame);
+}
+$('#player-retry').onclick = loadGame;
+function showPlayer(game, fromTap=false) {
+  activeGame = game;
+  $('#player-name').textContent = game.name;
+  for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = true;
+  document.documentElement.classList.add('playing');
+  player.hidden = false;
+  updateFull();
+  back.focus({preventScroll:true});
+  if (fromTap && !full.hidden && !document.fullscreenElement &&
+      matchMedia('(display-mode: standalone), (pointer: coarse)').matches) toggleFull();
+  loadGame();
+}
+function hidePlayer() {
+  if (!activeGame) return;
+  activeGame = null;
+  unloadFrame();
+  if (document.fullscreenElement===player) document.exitFullscreen().catch(()=>{});
+  player.hidden = true;
+  document.documentElement.classList.remove('playing');
+  for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = false;
+  if (openerButton?.isConnected && !openerButton.closest('dialog')) openerButton.focus({preventScroll:true});
+  openerButton = null;
+}
+function restorePlayer() {
+  const game = embeddedGame(history.state?.playDockGame);
+  if (!game) hidePlayer();
+  else if (game!==activeGame) showPlayer(game);
+}
+back.onclick = () => history.back();
+window.addEventListener('popstate',restorePlayer);
+
 document.addEventListener('click',e=>{
   const el = e.target.closest('button,a');
   if (!el) {
@@ -319,6 +412,14 @@ document.addEventListener('click',e=>{
   }
   const data = el.dataset;
   if (data.open) {
+    const game = embeddedGame(data.open);
+    if (game && el.href===game.url && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      history.pushState({playDockGame:game.id},'');
+      e.preventDefault();
+      openerButton = el;
+      if (dialog.open) dialog.close();
+      showPlayer(game,true);
+    }
     const p = profile();
     p.recent = [data.open,...p.recent.filter(id => id!==data.open)];
     save();
@@ -334,6 +435,7 @@ document.addEventListener('click',e=>{
 });
 showSlide(0);
 goToTab();
+restorePlayer();
 
 // Optional personal shortcuts are never added to the shared catalog.
 function linkForm(current) {
