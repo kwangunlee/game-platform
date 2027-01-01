@@ -7,7 +7,8 @@ const root = path.resolve(__dirname, "..");
 const site = "https://kwangunlee.github.io/game-platform/";
 const sites = {
   drift: "https://kwangunlee.github.io/furball-drift/",
-  hanja: "https://kwangunlee.github.io/hanja-magic-adventure-preview/"
+  hanja: "https://kwangunlee.github.io/hanja-magic-adventure-preview/",
+  lighthouse: "https://kwangunlee.github.io/lighthouse-detectives/"
 };
 const saveKeys = ["hanja-preview-95","hanja-preview-95:p2","hanja-preview-95:p3","hanja-preview-95:cur","furball-save"];
 const hubKey = "playdock:v1";
@@ -46,8 +47,8 @@ async function check(engine, width, height) {
     });
     await page.goto(site);
     await page.evaluate(keys=>keys.forEach((k,i)=>localStorage.setItem(k,"sentinel"+i)),saveKeys);
-    assert.deepEqual(await ids(),["hanja","drift"]);
-    for(const name of ["drift","hanja"]){
+    assert.deepEqual(await ids(),["lighthouse","hanja","drift"]);
+    for(const name of ["drift","hanja","lighthouse"]){
       assert.equal(await page.getAttribute(".hero-content a","href"),sites[name]);
       await click("#next");
     }
@@ -56,6 +57,8 @@ async function check(engine, width, height) {
     assert.deepEqual(await ids(),["hanja"]);
     await page.fill("#search","Furball Drift");
     assert.deepEqual(await ids(),["drift"]);
+    await page.fill("#search","탐정");
+    assert.deepEqual(await ids(),["lighthouse"]);
     await page.fill("#search","없는 게임");
     assert.deepEqual(await ids(),[]);
     await click(".empty a");
@@ -134,7 +137,7 @@ async function check(engine, width, height) {
     await page.reload();
     await page.waitForSelector('.custom-cover');
     await click('#profile');await click('[data-slot="2"]');
-    assert.deepEqual(await ids(),['hanja','drift']);
+    assert.deepEqual(await ids(),['lighthouse','hanja','drift']);
     await click('#profile');await click('[data-slot="0"]');
     await click('.custom-cover');
     await click('#edit-link');
@@ -144,7 +147,7 @@ async function check(engine, width, height) {
     await click('.custom-cover');
     await click('#remove-link');
     await click('#confirm');
-    assert.deepEqual(await ids(),['hanja','drift']);
+    assert.deepEqual(await ids(),['lighthouse','hanja','drift']);
     for(const key of ['install','help']){
       await click('#'+key);
       await page.keyboard.press("Escape");
